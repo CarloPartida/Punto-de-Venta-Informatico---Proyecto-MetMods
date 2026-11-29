@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const loginModel = require('../Models/loginModel');
+const CambiarDatosModel = require('../Models/cambiarDatosModel');
 
 const MAX_INTENTOS = 3;
 const MINUTOS_BLOQUEO = 1; // Tiempo de bloqueo temporal
@@ -78,11 +79,16 @@ async function login(req, res)
         // Cuando el login es correcto se resetean los contadores
         await loginModel.resetearIntentos(usuario.ID_Sesion);
 
+        // Buscamos si tiene foto de perfil o datos actualizados guardados
+        const ultimoPerfil = await CambiarDatosModel.obtenerUltimoPorSesion(usuario.ID_Sesion);
+
         // Guardamos en la sesión los datos obtenidos de la BD
         req.session.usuario = 
         {
             id: usuario.ID_Sesion,
-            usuario: usuario.nom_user
+            usuario: usuario.nom_user,
+            foto: ultimoPerfil?.Foto_Perfil || null,
+            edad: ultimoPerfil?.Edad || null
         };
 
         // Al ser correcto respondemos con mensaje de éxito y ruta de redirección
@@ -111,6 +117,14 @@ async function perfil(req, res)
             ({
                 mensaje: 'Debes iniciar sesión'
             });
+        }
+
+        // Aseguramos que siempre tenga su última foto aunque no haya cerrado sesión
+        if (!req.session.usuario.foto) {
+            const ultimoPerfil = await CambiarDatosModel.obtenerUltimoPorSesion(req.session.usuario.id);
+            if (ultimoPerfil?.Foto_Perfil) {
+                req.session.usuario.foto = ultimoPerfil.Foto_Perfil;
+            }
         }
 
         return res.status(200).json // Si existe sesión, mostramos los datos del usuario

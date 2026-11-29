@@ -15,12 +15,16 @@ const Perfil = (() => {
             const data = await res.json();
             const usuarioEl = document.getElementById('perfil-usuario');
             const correoEl = document.getElementById('perfil-correo');
+            const avatarImg = document.querySelector('#panel-perfil img');
 
-            // Mostramos el nombre y el ID en la tarjeta
+            // Mostramos el nombre y el ID en la tarjeta junto con el pfp
             if (data.usuario) 
             {
                 if (usuarioEl) usuarioEl.textContent = data.usuario.usuario;
                 if (correoEl) correoEl.textContent = `ID Sesión: #${data.usuario.id}`;
+                if (avatarImg && data.usuario.foto) {
+                    avatarImg.src = data.usuario.foto;
+                };
             }
         } 
         catch (error) 

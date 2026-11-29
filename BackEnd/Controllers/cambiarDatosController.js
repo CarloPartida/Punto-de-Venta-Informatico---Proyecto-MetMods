@@ -11,6 +11,29 @@ const cambiarDatosController = {
             }
 
             const { username, edad, contActual, contNueva, fotoBase64 } = req.body;
+
+            //Verificador que edad y username no esten vacios
+            const usernameLimpio = typeof username === 'string' ? username.trim() : '';
+            const edadNumero = Number(edad);
+
+            if (!usernameLimpio) {
+                return res.status(400).json({ error: 'El nombre de usuario (username) es obligatorio.' });
+            }
+
+            if (edad === undefined || edad === null || String(edad).trim() === '' || Number.isNaN(edadNumero) || edadNumero < 1 || edadNumero > 120) {
+                return res.status(400).json({ error: 'La edad es obligatoria y debe ser un número válido.' });
+            }
+
+            // 1. Validar que venga la contraseña actual y coincida con la BD
+            if (!contActual) {
+                return res.status(400).json({ error: 'Debes ingresar tu contraseña actual.' });
+            }
+
+            const esValida = await CambiarDatosModel.verificarContrasena(idSesion, contActual);
+            if (!esValida) {
+                return res.status(401).json({ error: 'La contraseña actual es incorrecta.' });
+            }
+
             let fotoPerfil = null;
 
             // Si viene una imagen en Base64, la guardamos físicamente en BackEnd/Updates
@@ -36,6 +59,7 @@ const cambiarDatosController = {
                 fotoPerfil = `/Updates/${nombreArchivo}`;
             }
 
+            //guardar los datos en la BD
             await CambiarDatosModel.guardarCambio({
                 idSesion,
                 username,

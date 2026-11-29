@@ -109,8 +109,23 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             try {
                 const formData = new FormData(form);
+
+                // Validación de campos obligatorios antes de enviar
+                const username = (formData.get('username') || '').trim();
+                const edadRaw = (formData.get('edad') || '').trim();
+                const edad = Number(edadRaw);
+
+                if (!username) {
+                    throw new Error('El campo Username no puede estar vacío.');
+                }
+
+                if (!edadRaw || Number.isNaN(edad) || edad < 1 || edad > 120) {
+                    throw new Error('Debes ingresar una edad válida (entre 1 y 120).');
+                }
+
                 const archivoFoto = inputFoto?.files[0];
                 const fotoBase64 = await leerImagenBase64(archivoFoto);
+                
 
                 const payload = {
                     username: formData.get('username'),

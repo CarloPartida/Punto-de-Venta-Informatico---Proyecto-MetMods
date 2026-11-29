@@ -91,12 +91,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Asigna controladores para la navegación entre las diferentes vistas
-    const nav = (id, url) => document.getElementById(id)?.addEventListener('click', () => window.location.href = url);
-    nav('btn-cartera', '../Car Clientes/CarC.html');
-    nav('btn-inventario', '../Inventario/Inv.html');
-    nav('btn-proveedores', '../Proveedores/Prov.html');
-    nav('btn-soporte', '../Soporte/Soporte.html');
 
     document.getElementById('btn-agregar')?.addEventListener('click', () => ModalServicios.abrir());
 

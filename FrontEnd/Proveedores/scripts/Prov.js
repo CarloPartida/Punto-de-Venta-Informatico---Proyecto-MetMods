@@ -56,8 +56,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const grupoAcciones = document.createElement('div');
         grupoAcciones.className = 'btn-list flex-nowrap';
         grupoAcciones.append(
-            crearBoton('\u270F\uFE0F', 'btn btn-sm btn-icon btn-outline-warning btn-editar', 'editar', 'Editar'),
-            crearBoton('\u{1F5D1}\uFE0F', 'btn btn-sm btn-icon btn-outline-danger btn-eliminar', 'eliminar', 'Eliminar')
+            crearBoton('\u270E', 'btn btn-sm btn-icon btn-outline-warning btn-editar', 'editar', 'Editar'),
+            crearBoton('\u{1F5D1}', 'btn btn-sm btn-icon btn-outline-danger btn-eliminar', 'eliminar', 'Eliminar')
         );
         acciones.append(grupoAcciones);
 

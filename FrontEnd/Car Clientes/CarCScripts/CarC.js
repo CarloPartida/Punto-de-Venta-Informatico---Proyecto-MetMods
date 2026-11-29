@@ -51,8 +51,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    async function eliminarCliente(id) {
-        if (!confirm(`¿Deseas eliminar al cliente #${id}?`)) return;
+    async function eliminarCliente(id, nombre) {
+        if (!confirm(`¿Deseas eliminar definitivamente al cliente "${nombre}"?`)) return;
         try {
             await pedir(`${API}/${id}`, { method: 'DELETE' });
             await cargarClientes();
@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const id = boton.closest('[data-id]').dataset.id;
 
             if (boton.dataset.accion === 'editar') window.NuEd.abrir(id);
-            else if (boton.dataset.accion === 'eliminar') eliminarCliente(id);
+            else if (boton.dataset.accion === 'eliminar') eliminarCliente(id, boton.closest('tr').children[1].textContent);
         });
 
         listaClientes.addEventListener('keydown', (e) => {

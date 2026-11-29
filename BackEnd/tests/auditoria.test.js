@@ -33,7 +33,8 @@ async function iniciarSesion() {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ nombre: USUARIO, password: CLAVE })
     });
-    assert.equal(res.status, 302, 'el login de prueba debe redirigir a la página principal');
+    // El login responde JSON con la ruta de redirección y entrega la cookie de sesión (express-session)
+    assert.equal(res.status, 200, 'el login de prueba debe responder 200');
     return res.headers.getSetCookie()[0].split(';')[0];
 }
 

@@ -1,49 +1,43 @@
-<div class="modal-dialog modal-md" role="document">
-    <div class="modal-content">
-        <!-- Encabezado del Modal -->
-        <div class="modal-header">
-            <h5 class="modal-title" id="modal-titulo">Nuevo / Editar Soporte</h5>
-            <button type="button" class="btn-close" id="btn-deshacer" aria-label="Cerrar"></button>
+<div>
+    <!-- [TABLER] Encabezado del modal -->
+    <div class="d-flex justify-content-between align-items-start pb-3 mb-3 border-bottom">
+        <div>
+            <h3 id="modal-titulo" class="modal-title m-0">Nuevo / Editar Soporte</h3>
+            <div class="text-secondary small">Registra un nuevo o edita un técnico de soporte</div>
+        </div>
+        <button type="button" class="btn-close" aria-label="Cerrar" onclick="window.NuEdSp.cerrar()"></button>
+    </div>
+
+    <!-- [TABLER] Alerta dinámica de errores -->
+    <div id="mensaje-error-modal" class="alert alert-danger" role="alert" hidden></div>
+
+    <form id="form-soporte">
+        <div class="mb-3">
+            <label for="soporte-nombre" class="form-label required">Nombre completo</label>
+            <input type="text" id="soporte-nombre" name="nombre" class="form-control" required maxlength="100" autocomplete="off">
         </div>
 
-        <!-- Formulario -->
-        <form id="form-soporte">
-            <div class="modal-body">
-                <!-- Contenedor de mensajes de error -->
-                <div id="mensaje-error-modal" class="alert alert-danger mb-3" hidden role="alert"></div>
-
-                <div class="mb-3">
-                    <label for="soporte-nombre" class="form-label required">Nombre completo</label>
-                    <input type="text" id="soporte-nombre" name="nombre" class="form-control" placeholder="Ej. Juan Pérez" required maxlength="100">
-                </div>
-
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label for="soporte-edad" class="form-label required">Edad</label>
-                        <input type="number" id="soporte-edad" name="edad" class="form-control" placeholder="Ej. 28" min="18" max="99" required>
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label for="soporte-telefono" class="form-label required">Teléfono</label>
-                        <input type="tel" id="soporte-telefono" name="telefono" class="form-control" placeholder="Ej. 3312345678" required maxlength="20">
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label for="soporte-localidad" class="form-label required">Localidad</label>
-                    <input type="text" id="soporte-localidad" name="localidad" class="form-control" placeholder="Ej. Guadalajara" required maxlength="100">
-                </div>
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-sm-6">
+                <label for="soporte-edad" class="form-label required">Edad</label>
+                <input type="number" id="soporte-edad" name="edad" class="form-control" min="18" max="99" required>
             </div>
 
-            <!-- Pie del Modal -->
-            <div class="modal-footer">
-                <button type="button" id="btn-deshacer" class="btn btn-link link-secondary me-auto">
-                    Cancelar
-                </button>
-                <button type="submit" id="btn-confirmar" class="btn btn-primary">
-                    Guardar
-                </button>
+            <div class="col-12 col-sm-6">
+                <label for="soporte-telefono" class="form-label required">Teléfono</label>
+                <input type="tel" id="soporte-telefono" name="telefono" class="form-control" required maxlength="20">
             </div>
-        </form>
-    </div>
+        </div>
+
+        <div class="mb-3">
+            <label for="soporte-localidad" class="form-label required">Localidad</label>
+            <input type="text" id="soporte-localidad" name="localidad" class="form-control" required maxlength="100">
+        </div>
+
+        <!-- [TABLER] Botones de acción al pie del modal -->
+        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+            <button type="button" id="btn-cancelar" class="btn btn-outline-secondary">Cancelar</button>
+            <button type="submit" id="btn-guardar" class="btn btn-primary">Confirmar</button>
+        </div>
+    </form>
 </div>

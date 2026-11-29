@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Elimina un producto previa confirmación
     async function eliminarProducto(fila) {
         const nombre = fila.children[0].textContent;
-        if (!confirm(`¿Deseas eliminar el producto "${nombre}"?`)) return;
+        if (!confirm(`¿Deseas eliminar definitivamente el producto "${nombre}"?`)) return;
 
         try {
             await pedir(`${API}/${fila.dataset.id}`, { method: 'DELETE' });

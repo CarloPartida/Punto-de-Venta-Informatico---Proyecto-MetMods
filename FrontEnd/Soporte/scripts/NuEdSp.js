@@ -8,7 +8,7 @@ window.NuEdSp = (() => {
         ['localidad', 'localidad', 100]
     ];
 
-    let form, btnDeshacer, btnConfirmar, mensajeErrorModal, tituloModal, modalContenedor;
+    let form, btnCancelar, btnGuardar, mensajeErrorModal, tituloModal, modalContenedor;
     let tecnicoEditando = null;
 
     // Realiza peticiones HTTP centralizadas para el modal
@@ -69,8 +69,8 @@ window.NuEdSp = (() => {
     function init() {
         modalContenedor = document.getElementById('modal-contenedor');
         form = document.getElementById('form-soporte');
-        btnDeshacer = document.getElementById('btn-deshacer');
-        btnConfirmar = document.getElementById('btn-confirmar');
+        btnCancelar = document.getElementById('btn-cancelar');
+        btnGuardar = document.getElementById('btn-guardar');
         mensajeErrorModal = document.getElementById('mensaje-error-modal');
         tituloModal = document.getElementById('modal-titulo');
 
@@ -86,7 +86,7 @@ window.NuEdSp = (() => {
                     return;
                 }
 
-                if (btnConfirmar) btnConfirmar.disabled = true; // evita doble envío
+                if (btnGuardar) btnGuardar.disabled = true; // evita doble envío
                 try {
                     const cuerpo = JSON.stringify(datos);
                     if (tecnicoEditando) {
@@ -100,13 +100,13 @@ window.NuEdSp = (() => {
                 } catch (error) {
                     mostrarError(error.message);
                 } finally {
-                    if (btnConfirmar) btnConfirmar.disabled = false;
+                    if (btnGuardar) btnGuardar.disabled = false;
                 }
             });
         }
 
-        // Deshacer: sale del modal descartando lo que no se guardó
-        if (btnDeshacer) btnDeshacer.addEventListener('click', cerrar);
+        // Cancelar: sale del modal descartando lo que no se guardó
+        if (btnCancelar) btnCancelar.addEventListener('click', cerrar);
 
         if (modalContenedor) {
             modalContenedor.addEventListener('close', limpiarFormulario);

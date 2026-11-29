@@ -26,7 +26,7 @@ window.NuEd = (() => {
     function limpiarFormulario() {
         clienteEditando = null;
         if (form) form.reset();
-        if (tituloModal) tituloModal.textContent = 'Nuevo/Editar Cliente';
+        if (tituloModal) tituloModal.textContent = 'Nuevo / Editar Cliente';
         mostrarError('');
     }
 
@@ -104,6 +104,8 @@ window.NuEd = (() => {
             } catch (error) {
                 mostrarError(error.message);
             }
+        } else if (tituloModal) {
+            tituloModal.textContent = 'Nuevo Cliente';
         }
         if (modalContenedor) modalContenedor.showModal();
     }

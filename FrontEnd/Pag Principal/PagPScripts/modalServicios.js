@@ -58,7 +58,7 @@ const ModalServicios = (() => {
         if (form) form.reset();
 
         const tituloModal = document.querySelector('#modal-caja h3, #panel-servicio h3');
-        if (tituloModal) tituloModal.textContent = 'Nuevo servicio';
+        if (tituloModal) tituloModal.textContent = 'Nuevo Servicio';
 
         errorModal('');
         ModalVentas.limpiar();
@@ -138,7 +138,7 @@ const ModalServicios = (() => {
 
             const idServicio = servicio.id ?? servicio.ID_Servicio ?? id;
             const tituloModal = document.querySelector('#modal-caja h3, #panel-servicio h3');
-            if (tituloModal) tituloModal.textContent = `Editar servicio #${idServicio}`;
+            if (tituloModal) tituloModal.textContent = `Editar Servicio #${idServicio}`;
 
             servicioEditando = idServicio;
             abrir();

@@ -44,21 +44,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function crearBoton(texto, clase, accion, etiqueta) {
-    const boton = document.createElement('button');
-    boton.type = 'button';
-    
-    // Estilos de botones de Tabler para tablas
-    const claseTabler = accion === 'editar' 
-        ? 'btn btn-sm btn-outline-warning me-1' 
-        : 'btn btn-sm btn-outline-danger';
-
-    boton.className = `${claseTabler} ${clase}`;
-    boton.textContent = texto;
-    boton.dataset.accion = accion;
-    boton.title = etiqueta;
-    boton.setAttribute('aria-label', etiqueta);
-    return boton;
-}
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = `btn btn-sm btn-icon ${clase}`;
+        boton.textContent = texto;
+        boton.dataset.accion = accion;
+        boton.title = etiqueta;
+        boton.setAttribute('aria-label', etiqueta);
+        return boton;
+    }
 
     // Construye una fila con textContent (no innerHTML) para que ningún dato guardado inyecte HTML
     function crearFila(tecnico) {
@@ -67,11 +61,14 @@ document.addEventListener('DOMContentLoaded', () => {
         fila.tabIndex = -1; // se puede enfocar con las flechas (RQNF 22)
 
         const acciones = document.createElement('td');
-        acciones.className = 'col-acciones';
-        acciones.append(
-            crearBoton('\u270F\uFE0F', 'btn-editar', 'editar', 'Editar'),
-            crearBoton('\u{1F5D1}\uFE0F', 'btn-eliminar', 'eliminar', 'Eliminar')
+        acciones.className = 'col-acciones text-nowrap';
+        const grupoAcciones = document.createElement('div');
+        grupoAcciones.className = 'btn-list flex-nowrap';
+        grupoAcciones.append(
+            crearBoton('\u270E', 'btn-outline-warning btn-editar', 'editar', 'Editar'),
+            crearBoton('\u{1F5D1}', 'btn-outline-danger btn-eliminar', 'eliminar', 'Eliminar')
         );
+        acciones.append(grupoAcciones);
 
         fila.append(
             crearCelda(tecnico.ID_Soporte),
@@ -102,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Elimina un técnico previa confirmación (RQNF 26)
     async function eliminarTecnico(fila) {
         const nombre = fila.children[1].textContent;
-        if (!confirm(`¿Deseas eliminar definitivamente a "${nombre}" del personal de soporte?`)) return;
+        if (!confirm(`¿Deseas eliminar definitivamente al personal de soporte "${nombre}"?`)) return;
 
         try {
             await pedir(`${API}/${fila.dataset.id}`, { method: 'DELETE' });

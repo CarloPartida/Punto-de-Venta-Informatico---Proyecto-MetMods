@@ -46,14 +46,15 @@
             </tbody>
         </table>
     </div>
+</div>
 
-    <div class="row align-items-center justify-content-end mt-3">
-        <div class="col-auto">
-            <label for="costo-total" class="form-label mb-0 fw-bold">Costo Total</label>
-        </div>
-        <div class="col-5 col-sm-4">
-            <input type="text" id="costo-total" class="form-control form-control-sm text-end fw-bold" placeholder="$0.00">
-        </div>
+<!-- Costo Total siempre visible -->
+<div class="row align-items-center justify-content-end mt-3 pt-3 border-top">
+    <div class="col-auto">
+        <label for="costo-total" class="form-label mb-0 fw-bold">Costo Total</label>
+    </div>
+    <div class="col-5 col-sm-4">
+        <input type="number" step="0.01" min="0" id="costo-total" class="form-control form-control-sm text-end fw-bold" placeholder="$0.00">
     </div>
 </div>
 

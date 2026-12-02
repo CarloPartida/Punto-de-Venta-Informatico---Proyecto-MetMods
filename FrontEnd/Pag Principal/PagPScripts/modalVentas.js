@@ -1,9 +1,9 @@
 const ModalVentas = (() => {
     let catalogo = new Map(), clientes = [];
-    let totalEditadoManualmente = false;
+    let costoManoObra = 0;
 
     const fmt = n => `$${Number(n || 0).toFixed(2)}`;
-    const num = s => parseFloat(String(s).replace(/[^0-9.]/g, '')) || 0;
+    const num = s => parseFloat(String(s).replace(/[^0-9.-]/g, '')) || 0;
 
     async function inicializar() {
         try {
@@ -30,20 +30,35 @@ const ModalVentas = (() => {
         if (!dl.parentNode) document.body.appendChild(dl);
     }
 
+    function sumaProductos() {
+        const chk = document.getElementById('chk-venta');
+        if (!chk?.checked) return 0;
+        return obtenerFilas().reduce((acc, r) => acc + (r.precio * (r.piezas || 1)), 0);
+    }
+
+    function recalcularTotal() {
+        const totalIn = document.getElementById('costo-total');
+        if (!totalIn) return;
+        const total = costoManoObra + sumaProductos();
+        totalIn.value = total > 0 ? total.toFixed(2) : '';
+    }
+
     function configurarEventos() {
         const modal = document.getElementById('modal-caja') || document.getElementById('modal-contenedor');
         if (!modal) return;
 
-        // Mostrar / Ocultar panel de ventas
+        // Mostrar / Ocultar panel de ventas conservando la mano de obra previa
         document.getElementById('chk-venta')?.addEventListener('change', (e) => {
+            const activa = e.target.checked;
             const panel = document.getElementById('panel-venta');
-            if (panel) panel.style.display = e.target.checked ? 'block' : 'none';
-            if (!totalEditadoManualmente) recalcularTotal();
+            if (panel) panel.style.display = activa ? 'block' : 'none';
+            recalcularTotal();
         });
 
-        // Si editas manualmente el campo Costo Total, bloquea la sobrescritura automática
-        document.getElementById('costo-total')?.addEventListener('input', () => {
-            totalEditadoManualmente = true;
+        // Si el usuario edita Costo Total manualmente, actualiza la diferencia de mano de obra
+        document.getElementById('costo-total')?.addEventListener('input', (e) => {
+            const valorEscrito = Number(e.target.value) || 0;
+            costoManoObra = Math.max(0, valorEscrito - sumaProductos());
         });
 
         // Autocompletado del cliente
@@ -64,12 +79,11 @@ const ModalVentas = (() => {
             if (span) {
                 let cant = parseInt(span.textContent, 10) || 0;
                 span.textContent = btn.classList.contains('btn-mas') ? cant + 1 : Math.max(0, cant - 1);
-                totalEditadoManualmente = false;
                 recalcularTotal();
             }
         });
 
-        // Al escribir o seleccionar un producto, asigna automáticamente 1 pieza si estaba en 0
+        // Selección de producto o cambio de precio unitario
         modal.addEventListener('input', (e) => {
             if (e.target.matches('.input-prod')) {
                 const tr = e.target.closest('tr');
@@ -88,23 +102,10 @@ const ModalVentas = (() => {
                 }
             }
 
-            if (e.target.matches('.input-precio')) {
-                totalEditadoManualmente = false;
-            }
-
-            if (!e.target.matches('#costo-total') && !totalEditadoManualmente) {
+            if (!e.target.matches('#costo-total')) {
                 recalcularTotal();
             }
         });
-    }
-
-    function recalcularTotal() {
-        const chk = document.getElementById('chk-venta');
-        const totalIn = document.getElementById('costo-total');
-        if (!chk?.checked || !totalIn || totalEditadoManualmente) return;
-
-        const total = obtenerFilas().reduce((acc, r) => acc + (r.precio * (r.piezas || 1)), 0);
-        totalIn.value = fmt(total);
     }
 
     function obtenerFilas() {
@@ -120,13 +121,16 @@ const ModalVentas = (() => {
     }
 
     function limpiar() {
-        totalEditadoManualmente = false;
+        costoManoObra = 0;
         const chk = document.getElementById('chk-venta');
         const panel = document.getElementById('panel-venta');
         const total = document.getElementById('costo-total');
         if (chk) chk.checked = false;
         if (panel) panel.style.display = 'none';
-        if (total) total.value = '';
+        if (total) {
+            total.value = '';
+            total.readOnly = false;
+        }
 
         document.querySelectorAll('#tabla-ventas-body tr').forEach(tr => {
             const inProd = tr.querySelector('.input-prod');
@@ -149,7 +153,6 @@ const ModalVentas = (() => {
 
     function rellenar(servicio) {
         if (!servicio) return;
-        totalEditadoManualmente = false;
 
         const chk = document.getElementById('chk-venta');
         const panel = document.getElementById('panel-venta');
@@ -160,9 +163,6 @@ const ModalVentas = (() => {
 
         if (chk) chk.checked = activa;
         if (panel) panel.style.display = activa ? 'block' : 'none';
-
-        const montoTotal = servicio.Costo_Total ?? servicio.costoTotal ?? servicio.costo_total ?? 0;
-        if (total) total.value = fmt(montoTotal);
 
         const prods = extraerProductos(servicio);
         const filas = document.querySelectorAll('#tabla-ventas-body tr');
@@ -188,15 +188,19 @@ const ModalVentas = (() => {
             }
         });
 
-        const sumaFilas = obtenerFilas().reduce((acc, r) => acc + (r.precio * r.piezas), 0);
-        if (montoTotal > 0 && (sumaFilas === 0 || Math.abs(sumaFilas - montoTotal) > 0.01)) {
-            totalEditadoManualmente = true;
+        const montoTotal = Number(servicio.Costo_Total ?? servicio.costoTotal ?? servicio.costo_total ?? 0);
+        costoManoObra = Math.max(0, montoTotal - sumaProductos());
+
+        if (total) {
+            total.readOnly = false;
+            total.value = montoTotal > 0 ? montoTotal.toFixed(2) : '';
         }
     }
 
     function obtenerDatosVenta() {
         const activa = Boolean(document.getElementById('chk-venta')?.checked);
-        const montoIngresado = num(document.getElementById('costo-total')?.value);
+        const valCrudo = document.getElementById('costo-total')?.value.trim() ?? '';
+        const montoIngresado = valCrudo === '' ? 0 : Number(valCrudo);
         const filas = obtenerFilas();
         const productosValidos = activa ? filas.filter(r => r.producto && r.piezas > 0) : [];
 

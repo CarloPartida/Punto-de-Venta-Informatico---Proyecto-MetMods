@@ -1,107 +1,129 @@
-document.addEventListener('DOMContentLoaded', async () => {
-    const dialog = document.getElementById('modal-auditoria-contenedor');
-    const caja = document.getElementById('modal-auditoria-caja');
-    if (!dialog || !caja) return;
-
+const ModalAuditoria = (() => {
     const API = '/api/auditoria';
-    const POR_PAGINA = 50;
+    let dialog = null;
+    let caja = null;
+    let paginaActual = 1;
+    let totalPaginas = 1;
 
-    const res = await fetch('../Reg Auditoria/index/RegA.html');
-    if (res.ok) caja.innerHTML = await res.text();
+    async function inicializar() {
+        dialog = document.getElementById('modal-auditoria-contenedor');
+        caja = document.getElementById('modal-auditoria-caja');
+        if (!dialog || !caja) return;
 
-    const lista = caja.querySelector('#lista-auditoria');
-    const estado = caja.querySelector('#estado-auditoria');
-    const btnMas = caja.querySelector('#btn-mas-auditoria');
-    if (!lista || !estado || !btnMas) return;
+        const res = await fetch('../Reg Auditoria/index/RegA.html');
+        if (res.ok) caja.innerHTML = await res.text();
 
-    let siguiente = null; // ID desde el cual se pide la siguiente página (null = no hay más)
-    let cargando = false;
-
-    // Construye la caja de un registro. Se usa textContent para que nada se interprete como HTML
-    function crearRegistro(registro) {
-        const item = document.createElement('div');
-        item.setAttribute('role', 'listitem');
-
-        const quien = document.createElement('div');
-        quien.className = 'small fw-semibold text-secondary mb-1';
-        quien.textContent = `${registro.Modificado_Por} modificó:`;
-
-        const detalle = document.createElement('div');
-        detalle.className = 'border rounded-2 px-3 py-2 bg-body text-center';
-
-        const accion = document.createElement('div');
-        accion.textContent = registro.Accion;
-
-        const fecha = document.createElement('div');
-        fecha.className = 'small text-secondary';
-        fecha.textContent = registro.Fecha_Hora;
-
-        detalle.append(accion, fecha);
-        item.append(quien, detalle);
-        return item;
+        configurarEventos();
     }
 
-    // Consulta una página del historial; con reiniciar=true vuelve a empezar desde lo más reciente
-    async function cargar(reiniciar) {
-        if (cargando) return;
-        cargando = true;
-        btnMas.disabled = true;
+    function configurarEventos() {
+        // Abrir modal con el botón del menú de perfil (usamos 'true' para capturar el clic antes del stopPropagation de Perfil.js)
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('#btn-auditoria, #contenedor-perfil button');
+            if (btn && (btn.id === 'btn-auditoria' || btn.textContent.trim() === 'Registro de Auditoría')) {
+                const panelPerfil = document.getElementById('panel-perfil');
+                if (panelPerfil) panelPerfil.style.display = 'none';
+                abrir();
+            }
+        }, true);
 
-        if (reiniciar) {
-            siguiente = null;
-            lista.replaceChildren();
-            btnMas.hidden = true;
-        }
-        estado.textContent = 'Cargando…';
+        // Filtros instantáneos
+        caja.querySelector('#filtro-aud-usuario')?.addEventListener('change', () => consultar(1));
+        caja.querySelector('#filtro-aud-accion')?.addEventListener('change', () => consultar(1));
+
+        // Limpiar filtros
+        caja.querySelector('#btn-limpiar-filtros')?.addEventListener('click', () => {
+            caja.querySelector('#filtro-aud-usuario').value = '';
+            caja.querySelector('#filtro-aud-accion').value = '';
+            consultar(1);
+        });
+
+        // Paginación
+        caja.querySelector('#btn-aud-anterior')?.addEventListener('click', () => {
+            if (paginaActual > 1) consultar(paginaActual - 1);
+        });
+        caja.querySelector('#btn-aud-siguiente')?.addEventListener('click', () => {
+            if (paginaActual < totalPaginas) consultar(paginaActual + 1);
+        });
+
+        // Cerrar modal con el botón de cierre o haciendo clic fuera
+        caja.querySelector('#btn-cerrar-auditoria')?.addEventListener('click', cerrar);
+        dialog.addEventListener('click', (e) => {
+            if (e.target === dialog) cerrar();
+        });
+    }
+
+    function abrir() {
+        if (!dialog) return;
+        dialog.showModal();
+        consultar(1);
+    }
+
+    function cerrar() {
+        if (dialog) dialog.close();
+    }
+
+    async function consultar(pagina = 1) {
+        const tbody = caja.querySelector('#tabla-auditoria-body');
+        const estado = caja.querySelector('#estado-auditoria');
+        const selUsuario = caja.querySelector('#filtro-aud-usuario');
+        const selAccion = caja.querySelector('#filtro-aud-accion');
+        const btnAnt = caja.querySelector('#btn-aud-anterior');
+        const btnSig = caja.querySelector('#btn-aud-siguiente');
+        const infoPag = caja.querySelector('#info-pag-auditoria');
+        if (!tbody || !estado) return;
+
+        estado.textContent = 'Cargando registros...';
 
         try {
-            const parametros = new URLSearchParams({ limite: POR_PAGINA });
-            if (siguiente) parametros.set('antes', siguiente);
+            const params = new URLSearchParams({
+                pagina,
+                usuario: selUsuario.value,
+                busqueda: selAccion.value
+            });
 
-            const respuesta = await fetch(`${API}?${parametros}`);
-            const datos = await respuesta.json().catch(() => ({}));
-            if (!respuesta.ok) throw new Error(datos.error || 'No se pudo cargar el historial');
+            const res = await fetch(`${API}?${params}`);
+            const datos = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(datos.error || 'Error al cargar auditoría');
 
-            lista.append(...datos.registros.map(crearRegistro));
-            siguiente = datos.siguiente;
-            estado.textContent = lista.children.length ? '' : 'Aún no hay modificaciones registradas.';
-        } catch (e) {
-            estado.textContent = e.message;
-        } finally {
-            cargando = false;
-            btnMas.disabled = false;
-            const habiaFoco = document.activeElement === btnMas;
-            btnMas.hidden = siguiente === null;
-            // Si el botón desaparece estando enfocado, el foco pasa a la lista para seguir con el teclado
-            if (btnMas.hidden && habiaFoco) lista.focus();
+            // Llenar select de usuarios conservando la selección actual
+            const seleccionado = selUsuario.value;
+            selUsuario.replaceChildren(
+                new Option('Todos los usuarios', ''),
+                ...datos.usuarios.map(u => new Option(u, u))
+            );
+            selUsuario.value = seleccionado;
+
+            // Renderizar filas usando textContent para evitar inyección HTML
+            tbody.replaceChildren(...datos.registros.map(r => {
+                const tr = document.createElement('tr');
+                const tdUsuario = document.createElement('td');
+                tdUsuario.className = 'fw-semibold';
+                tdUsuario.textContent = r.Modificado_Por;
+
+                const tdAccion = document.createElement('td');
+                tdAccion.textContent = r.Accion;
+
+                const tdFecha = document.createElement('td');
+                tdFecha.className = 'text-end text-secondary small';
+                tdFecha.textContent = r.Fecha_Hora;
+
+                tr.append(tdUsuario, tdAccion, tdFecha);
+                return tr;
+            }));
+
+            paginaActual = datos.pagina;
+            totalPaginas = datos.totalPaginas;
+            infoPag.textContent = `Página ${paginaActual} de ${totalPaginas} (${datos.total} registros)`;
+            btnAnt.disabled = paginaActual <= 1;
+            btnSig.disabled = paginaActual >= totalPaginas;
+            estado.textContent = datos.registros.length ? '' : 'No se encontraron registros con esos filtros.';
+        } catch (err) {
+            estado.textContent = err.message;
         }
     }
 
-    // Abrir modal con el botón del menú de perfil (usamos 'true' para capturar el clic antes del stopPropagation de Perfil.js)
-    document.addEventListener('click', (e) => {
-        const btn = e.target.closest('#btn-auditoria, #contenedor-perfil button');
-        if (btn && (btn.id === 'btn-auditoria' || btn.textContent.trim() === 'Registro de Auditoría')) {
-            // Ocultar el menú de perfil si está abierto
-            const panelPerfil = document.getElementById('panel-perfil');
-            if (panelPerfil) panelPerfil.style.display = 'none';
+    return { inicializar, abrir, cerrar };
+})();
 
-            dialog.showModal();
-            lista.focus();
-            cargar(true);
-        }
-    }, true);
-
-    // Cargar la siguiente página del historial
-    btnMas.addEventListener('click', () => cargar(false));
-
-    // Cerrar modal con el botón de cierre o haciendo clic fuera
-    caja.addEventListener('click', (e) => {
-        if (e.target.closest('#btn-cerrar-auditoria')) {
-            dialog.close();
-        }
-    });
-
-    dialog.addEventListener('click', (e) => {
-        if (e.target === dialog) dialog.close();
-    });
-});
+document.addEventListener('DOMContentLoaded', () => ModalAuditoria.inicializar());

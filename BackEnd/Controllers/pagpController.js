@@ -1,4 +1,5 @@
 const pagpModel = require('../Models/pagpModel');
+const auditoriaModel = require('../Models/auditoriaModel');
 
 function errorDeValidacion(mensaje) {
     const error = new Error(mensaje);
@@ -96,7 +97,14 @@ async function obtener(req, res) {
 
 async function crear(req, res) {
     try {
-        const id = await pagpModel.crear(leerServicio(req.body));
+        const datos = leerServicio(req.body);
+        const id = await pagpModel.crear(datos);
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Creó servicio «${datos.equipo}» (ID ${id})`
+        });
+
         res.status(201).json({ id });
     } catch (error) {
         responderError(res, error);
@@ -105,10 +113,18 @@ async function crear(req, res) {
 
 async function actualizar(req, res) {
     try {
-        const actualizado = await pagpModel.actualizar(leerId(req), leerServicio(req.body));
+        const id = leerId(req);
+        const datos = leerServicio(req.body);
+        const actualizado = await pagpModel.actualizar(id, datos);
         if (!actualizado) {
             return res.status(404).json({ error: 'No se encontró un servicio pendiente con ese ID' });
         }
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Editó servicio «${datos.equipo}» (ID ${id})`
+        });
+
         res.json({ ok: true });
     } catch (error) {
         responderError(res, error);
@@ -117,10 +133,17 @@ async function actualizar(req, res) {
 
 async function finalizar(req, res) {
     try {
-        const finalizado = await pagpModel.finalizar(leerId(req));
+        const id = leerId(req);
+        const finalizado = await pagpModel.finalizar(id);
         if (!finalizado) {
             return res.status(404).json({ error: 'No se encontró un servicio pendiente con ese ID' });
         }
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Finalizó servicio (ID ${id})`
+        });
+
         res.json({ ok: true });
     } catch (error) {
         responderError(res, error);

@@ -1,9 +1,8 @@
 const conexion = require('../database');
 
-const LIMITE_POR_DEFECTO = 50;
+const POR_PAGINA = 15;
 
-// RQF 22 y RQF 23: guarda la modificación con la fecha y hora exactas del servidor
-// RQNF 34: no se guarda ninguna acción sin usuario, descripción y marca de tiempo (NOW())
+// Guarda la modificación con la fecha y hora exactas del servidor
 async function registrar({ usuario, accion }) {
     const quien = typeof usuario === 'string' ? usuario.trim() : '';
     const que = typeof accion === 'string' ? accion.trim() : '';
@@ -20,29 +19,58 @@ async function registrar({ usuario, accion }) {
     }
 }
 
-// RQF 24 y RQNF 33: historial paginado, del más reciente al más antiguo.
-// Se pagina por ID (llave primaria) para que cada página cueste lo mismo sin importar el tamaño del historial.
-async function listar({ limite = LIMITE_POR_DEFECTO, antes = null } = {}) {
-    const cantidad = Number.isInteger(limite) && limite > 0 ? limite : LIMITE_POR_DEFECTO;
+// Consulta filtrada y paginada
+async function listar({ usuario = '', fecha = '', busqueda = '', pagina = 1 } = {}) {
     const db = await conexion();
     try {
-        const condicion = antes ? 'WHERE ID_Auditoria < ?' : '';
-        const parametros = antes ? [antes] : [];
+        const condiciones = [];
+        const parametros = [];
 
-        // Se pide una fila de más para saber si existen registros más antiguos
-        const [filas] = await db.query(`
+        if (usuario) {
+            condiciones.push('Modificado_Por = ?');
+            parametros.push(usuario);
+        }
+        if (fecha) {
+            condiciones.push('DATE(Fecha_Hora) = ?');
+            parametros.push(fecha);
+        }
+        if (busqueda) {
+            condiciones.push('Accion LIKE ?');
+            parametros.push(`%${busqueda}%`);
+        }
+
+        const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '';
+        const pagActual = Math.max(1, Number(pagina) || 1);
+        const offset = (pagActual - 1) * POR_PAGINA;
+
+        // Total de registros para calcular páginas
+        const [[{ total }]] = await db.query(
+            `SELECT COUNT(*) AS total FROM auditoria ${where}`,
+            parametros
+        );
+
+        // Registros de la página actual
+        const [registros] = await db.query(`
             SELECT ID_Auditoria, Modificado_Por, Accion,
                    DATE_FORMAT(Fecha_Hora, '%d/%m/%Y %H:%i:%s') AS Fecha_Hora
             FROM auditoria
-            ${condicion}
+            ${where}
             ORDER BY ID_Auditoria DESC
-            LIMIT ${cantidad + 1}
-        `, parametros);
+            LIMIT ? OFFSET ?
+        `, [...parametros, POR_PAGINA, offset]);
 
-        const hayMas = filas.length > cantidad;
-        const registros = hayMas ? filas.slice(0, cantidad) : filas;
-        const siguiente = hayMas ? registros[registros.length - 1].ID_Auditoria : null;
-        return { registros, siguiente };
+        // Lista distinta de usuarios para llenar el filtro <select>
+        const [usuariosRows] = await db.query(
+            'SELECT DISTINCT Modificado_Por FROM auditoria ORDER BY Modificado_Por ASC'
+        );
+
+        return {
+            registros,
+            usuarios: usuariosRows.map(u => u.Modificado_Por),
+            pagina: pagActual,
+            totalPaginas: Math.max(1, Math.ceil(total / POR_PAGINA)),
+            total
+        };
     } finally {
         await db.end();
     }

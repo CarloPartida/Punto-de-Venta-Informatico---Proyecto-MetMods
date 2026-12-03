@@ -1,4 +1,5 @@
 const provModel = require('../Models/provModel');
+const auditoriaModel = require('../Models/auditoriaModel');
 
 // Crea errores de validación HTTP 400
 function errorDeValidacion(mensaje) {
@@ -70,7 +71,14 @@ async function obtener(req, res) {
 // Crea un nuevo proveedor
 async function crear(req, res) {
     try {
-        const id = await provModel.crear(leerProveedor(req.body));
+        const datos = leerProveedor(req.body);
+        const id = await provModel.crear(datos);
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Creó proveedor «${datos.nombre}» (ID ${id})`
+        });
+
         res.status(201).json({ id });
     } catch (error) {
         responderError(res, error);
@@ -80,8 +88,16 @@ async function crear(req, res) {
 // Actualiza un proveedor existente
 async function actualizar(req, res) {
     try {
-        const actualizado = await provModel.actualizar(leerId(req), leerProveedor(req.body));
+        const id = leerId(req);
+        const datos = leerProveedor(req.body);
+        const actualizado = await provModel.actualizar(id, datos);
         if (!actualizado) return res.status(404).json({ error: 'Proveedor no encontrado' });
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Editó proveedor «${datos.nombre}» (ID ${id})`
+        });
+
         res.json({ ok: true });
     } catch (error) {
         responderError(res, error);
@@ -91,8 +107,15 @@ async function actualizar(req, res) {
 // Elimina un proveedor
 async function eliminar(req, res) {
     try {
-        const eliminado = await provModel.eliminar(leerId(req));
+        const id = leerId(req);
+        const eliminado = await provModel.eliminar(id);
         if (!eliminado) return res.status(404).json({ error: 'Proveedor no encontrado' });
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Eliminó proveedor (ID ${id})`
+        });
+
         res.json({ ok: true });
     } catch (error) {
         responderError(res, error);

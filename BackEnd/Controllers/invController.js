@@ -1,4 +1,5 @@
 const invModel = require('../Models/invModel');
+const auditoriaModel = require('../Models/auditoriaModel');
 
 // Crea errores de validación HTTP 400
 function errorDeValidacion(mensaje) {
@@ -88,7 +89,14 @@ async function obtener(req, res) {
 // Crea un nuevo producto
 async function crear(req, res) {
     try {
-        const id = await invModel.crear(leerProducto(req.body));
+        const datos = leerProducto(req.body);
+        const id = await invModel.crear(datos);
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Creó producto «${datos.nombre}» (ID ${id})`
+        });
+
         res.status(201).json({ id });
     } catch (error) {
         responderError(res, error);
@@ -98,8 +106,16 @@ async function crear(req, res) {
 // Actualiza un producto existente
 async function actualizar(req, res) {
     try {
-        const actualizado = await invModel.actualizar(leerId(req), leerProducto(req.body));
+        const id = leerId(req);
+        const datos = leerProducto(req.body);
+        const actualizado = await invModel.actualizar(id, datos);
         if (!actualizado) return res.status(404).json({ error: 'Producto no encontrado' });
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Editó producto «${datos.nombre}» (ID ${id})`
+        });
+
         res.json({ ok: true });
     } catch (error) {
         responderError(res, error);
@@ -117,6 +133,13 @@ async function ajustarDisponibilidad(req, res) {
 
         const disponibilidad = await invModel.ajustarDisponibilidad(id, cambio);
         if (disponibilidad === null) return res.status(404).json({ error: 'Producto no encontrado' });
+
+        const signo = cambio > 0 ? `+${cambio}` : `${cambio}`;
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Ajustó las piezas de producto (ID ${id}): ${signo}`
+        });
+
         res.json({ disponibilidad });
     } catch (error) {
         responderError(res, error);
@@ -126,8 +149,15 @@ async function ajustarDisponibilidad(req, res) {
 // Elimina un producto
 async function eliminar(req, res) {
     try {
-        const eliminado = await invModel.eliminar(leerId(req));
+        const id = leerId(req);
+        const eliminado = await invModel.eliminar(id);
         if (!eliminado) return res.status(404).json({ error: 'Producto no encontrado' });
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Eliminó producto (ID ${id})`
+        });
+
         res.json({ ok: true });
     } catch (error) {
         responderError(res, error);

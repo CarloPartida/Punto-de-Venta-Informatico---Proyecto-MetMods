@@ -1,4 +1,5 @@
 const carcModel = require('../Models/carcModel');
+const auditoriaModel = require('../Models/auditoriaModel');
 
 // Crea errores de validación HTTP 400
 function errorDeValidacion(mensaje) {
@@ -73,7 +74,14 @@ async function obtener(req, res) {
 // Crea un nuevo cliente
 async function crear(req, res) {
     try {
-        const id = await carcModel.crear(leerCliente(req.body));
+        const datos = leerCliente(req.body);
+        const id = await carcModel.crear(datos);
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Creó cliente «${datos.nombre}» (ID ${id})`
+        });
+
         res.status(201).json({ id });
     } catch (error) {
         responderError(res, error);
@@ -83,8 +91,16 @@ async function crear(req, res) {
 // Actualiza un cliente existente
 async function actualizar(req, res) {
     try {
-        const actualizado = await carcModel.actualizar(leerId(req), leerCliente(req.body));
+        const id = leerId(req);
+        const datos = leerCliente(req.body);
+        const actualizado = await carcModel.actualizar(id, datos);
         if (!actualizado) return res.status(404).json({ error: 'Cliente no encontrado' });
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Editó cliente «${datos.nombre}» (ID ${id})`
+        });
+
         res.json({ ok: true });
     } catch (error) {
         responderError(res, error);
@@ -94,8 +110,15 @@ async function actualizar(req, res) {
 // Elimina un cliente
 async function eliminar(req, res) {
     try {
-        const eliminado = await carcModel.eliminar(leerId(req));
+        const id = leerId(req);
+        const eliminado = await carcModel.eliminar(id);
         if (!eliminado) return res.status(404).json({ error: 'Cliente no encontrado' });
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Eliminó cliente (ID ${id})`
+        });
+
         res.json({ ok: true });
     } catch (error) {
         responderError(res, error);

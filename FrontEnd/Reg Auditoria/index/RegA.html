@@ -5,15 +5,51 @@
         <button type="button" id="btn-cerrar-auditoria" class="btn-close" aria-label="Cerrar"></button>
     </div>
 
-    <!-- [TABLER] Caja contenedora con scroll para la lista de modificaciones (solo lectura).
-         tabindex="0" permite enfocarla con Tab y recorrerla con las flechas, Re Pág, Av Pág, Inicio y Fin (RQNF 31) -->
-    <div id="lista-auditoria" role="list" tabindex="0" aria-label="Historial de modificaciones"
-         class="border rounded-3 p-3 bg-body-tertiary d-flex flex-column gap-3" style="max-height: 24rem; overflow-y: auto;">
+    <!-- Barra de Filtros -->
+    <div class="row g-2 mb-3">
+        <div class="col-md-5">
+            <select id="filtro-aud-usuario" class="form-select form-select-sm" aria-label="Filtrar por usuario">
+                <option value="">Todos los usuarios</option>
+            </select>
+        </div>
+        <div class="col-md-5">
+            <select id="filtro-aud-accion" class="form-select form-select-sm" aria-label="Filtrar por acción">
+                <option value="">Todas las acciones</option>
+                <option value="Creó">Creó</option>
+                <option value="Editó">Editó</option>
+                <option value="Eliminó">Eliminó</option>
+                <option value="Finalizó">Finalizó</option>
+                <option value="Ajustó">Ajustó piezas</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="button" id="btn-limpiar-filtros" class="btn btn-outline-secondary btn-sm">Limpiar</button>
+        </div>
+    </div>
+
+    <!-- Tabla de Resultados -->
+    <div class="table-responsive border rounded-3" style="max-height: 22rem; overflow-y: auto;">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-dark sticky-top">
+                <tr>
+                    <th>Usuario</th>
+                    <th>Acción Realizada</th>
+                    <th class="text-end">Fecha y Hora</th>
+                </tr>
+            </thead>
+            <tbody id="tabla-auditoria-body"></tbody>
+        </table>
     </div>
 
     <!-- Mensajes de carga, lista vacía o error -->
     <div id="estado-auditoria" role="status" aria-live="polite" class="small text-secondary text-center mt-2"></div>
 
-    <!-- Carga la siguiente página del historial -->
-    <button type="button" id="btn-mas-auditoria" class="btn btn-outline-primary btn-sm w-100 mt-2" hidden>Cargar más</button>
+    <!-- Paginación -->
+    <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+        <span id="info-pag-auditoria" class="small text-secondary">Página 1 de 1</span>
+        <div class="btn-group btn-group-sm">
+            <button type="button" id="btn-aud-anterior" class="btn btn-outline-primary" disabled>Anterior</button>
+            <button type="button" id="btn-aud-siguiente" class="btn btn-outline-primary" disabled>Siguiente</button>
+        </div>
+    </div>
 </div>

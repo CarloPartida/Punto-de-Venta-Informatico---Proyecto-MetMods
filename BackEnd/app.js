@@ -2,7 +2,6 @@ const express = require("express");
 const path = require("path");
 const session = require("express-session");
 require('dotenv').config();
-const { auditar } = require('./Middleware/auditoria');
 
 // Rutas importadas por módulo
 const loginRoutes = require('./Routes/loginRouter');
@@ -35,7 +34,7 @@ app.use(session({
 // Middleware de autenticación por sesión
 function verificarAutenticacion(req, res, next) {
     if (req.session && req.session.usuario) {
-        // Asigna el nombre de usuario a req.usuario para que funcione el middleware de auditoría
+        // Asigna el nombre de usuario a req.usuario para registrarlo en auditoría desde los controladores
         req.usuario = req.session.usuario.usuario;
         return next();
     }
@@ -49,13 +48,13 @@ app.use(express.static(path.join(__dirname, '../FrontEnd')));
 // Uso de enrutadores públicos (login, perfil, logout)
 app.use(loginRoutes);
 
-// Enrutadores protegidos con el middleware (cada modificación exitosa queda en la auditoría)
-app.use('/api/servicios', verificarAutenticacion, auditar('servicio', cuerpo => cuerpo?.equipo), pagpRouter);
-app.use('/api/clientes', verificarAutenticacion, auditar('cliente', cuerpo => cuerpo?.nombre), carcRouter);
-app.use('/api/productos', verificarAutenticacion, auditar('producto', cuerpo => cuerpo?.nombre), invRouter);
-app.use('/api/proveedores', verificarAutenticacion, auditar('proveedor', cuerpo => cuerpo?.nombre), provRouter);
-app.use('/api/soporte/cambiar-datos', verificarAutenticacion, auditar('perfil', cuerpo => cuerpo?.username), cambiarDatosRoutes);
-app.use('/api/soporte', verificarAutenticacion, auditar('técnico', cuerpo => cuerpo?.nombre), soporteRouter);
+// Enrutadores protegidos por sesión (la auditoría se registra directamente en cada controlador)
+app.use('/api/servicios', verificarAutenticacion, pagpRouter);
+app.use('/api/clientes', verificarAutenticacion, carcRouter);
+app.use('/api/productos', verificarAutenticacion, invRouter);
+app.use('/api/proveedores', verificarAutenticacion, provRouter);
+app.use('/api/soporte/cambiar-datos', verificarAutenticacion, cambiarDatosRoutes);
+app.use('/api/soporte', verificarAutenticacion, soporteRouter);
 app.use('/Updates', express.static(path.join(__dirname, 'Updates')));
 
 // Historial de modificaciones (solo lectura)

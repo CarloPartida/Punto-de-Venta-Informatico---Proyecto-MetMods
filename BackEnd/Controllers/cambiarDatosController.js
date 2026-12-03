@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const CambiarDatosModel = require('../Models/cambiarDatosModel');
+const auditoriaModel = require('../Models/auditoriaModel');
 
 const cambiarDatosController = {
     async actualizar(req, res) {
@@ -59,18 +60,25 @@ const cambiarDatosController = {
                 fotoPerfil = `/Updates/${nombreArchivo}`;
             }
 
+            const usuarioAnterior = req.session.usuario.usuario || req.usuario || usernameLimpio;
+
             //guardar los datos en la BD
             await CambiarDatosModel.guardarCambio({
                 idSesion,
-                username,
+                username: usernameLimpio,
                 edad,
                 fotoPerfil,
                 contActual,
                 contNueva
             });
 
-            if (username) req.session.usuario.usuario = username;
+            if (usernameLimpio) req.session.usuario.usuario = usernameLimpio;
             if (fotoPerfil) req.session.usuario.foto = fotoPerfil;
+
+            await auditoriaModel.registrar({
+                usuario: usuarioAnterior,
+                accion: `Editó perfil «${usernameLimpio}»`
+            });
 
             res.json({
                 mensaje: 'Datos actualizados correctamente',

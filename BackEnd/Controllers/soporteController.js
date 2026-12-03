@@ -1,4 +1,5 @@
 const soporteModel = require('../Models/soporteModel');
+const auditoriaModel = require('../Models/auditoriaModel');
 
 // Máximos de caracteres de cada campo de texto
 const LIMITES = [
@@ -90,7 +91,14 @@ async function obtener(req, res) {
 // Crea un nuevo técnico
 async function crear(req, res) {
     try {
-        const id = await soporteModel.crear(leerTecnico(req.body));
+        const datos = leerTecnico(req.body);
+        const id = await soporteModel.crear(datos);
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Creó técnico «${datos.nombre}» (ID ${id})`
+        });
+
         res.status(201).json({ id });
     } catch (error) {
         responderError(res, error);
@@ -100,8 +108,16 @@ async function crear(req, res) {
 // Actualiza un técnico existente
 async function actualizar(req, res) {
     try {
-        const actualizado = await soporteModel.actualizar(leerId(req), leerTecnico(req.body));
+        const id = leerId(req);
+        const datos = leerTecnico(req.body);
+        const actualizado = await soporteModel.actualizar(id, datos);
         if (!actualizado) return res.status(404).json({ error: 'Técnico no encontrado' });
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Editó técnico «${datos.nombre}» (ID ${id})`
+        });
+
         res.json({ ok: true });
     } catch (error) {
         responderError(res, error);
@@ -111,8 +127,15 @@ async function actualizar(req, res) {
 // Elimina un técnico
 async function eliminar(req, res) {
     try {
-        const eliminado = await soporteModel.eliminar(leerId(req));
+        const id = leerId(req);
+        const eliminado = await soporteModel.eliminar(id);
         if (!eliminado) return res.status(404).json({ error: 'Técnico no encontrado' });
+
+        await auditoriaModel.registrar({
+            usuario: req.usuario,
+            accion: `Eliminó técnico (ID ${id})`
+        });
+
         res.json({ ok: true });
     } catch (error) {
         responderError(res, error);
